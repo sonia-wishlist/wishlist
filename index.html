@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мой виш-лист ✨</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>✨ Мой виш-лист</h1>
+      <small id="hello"></small>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="share">🔗 Поделиться списком</button>
+      <button class="btn ghost" id="out">Выйти</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab snowy small active" data-tab="list">🎁 Мои хотелки <span id="cnt"></span></button>
+    <button class="tab snowy small" data-tab="add">✨ Загадать желание</button>
+  </nav>
+
+  <section id="list">
+    <div class="grid" id="grid"></div>
+    <div class="empty hidden" id="empty">В виш-листе пока пусто. Загляни во вкладку «Загадать желание» ✨</div>
+  </section>
+
+  <section id="add" class="hidden">
+    <form class="glass form snowy" id="form" autocomplete="off">
+      <h2 id="ftitle" style="margin-bottom:6px">Новое желание</h2>
+      <label>Фото</label>
+      <label class="drop" id="drop">
+        <span id="dropTxt">📷 Нажми, чтобы выбрать фото</span>
+        <input type="file" id="file" accept="image/*">
+      </label>
+      <label for="title">Название *</label>
+      <input id="title" required maxlength="120">
+      <label for="link">Ссылка</label>
+      <input id="link" placeholder="https://...">
+      <label for="comment">Комментарий</label>
+      <textarea id="comment" maxlength="800" placeholder="Цвет, размер, почему хочется..."></textarea>
+      <button class="btn block" id="saveBtn">Сохранить</button>
+      <button type="button" class="btn ghost block hidden" id="cancelEdit" style="margin-top:10px">Отмена</button>
+      <div class="err" id="err"></div>
+    </form>
+  </section>
+</div>
+<div class="modal hidden" id="modal">
+  <div class="glass modal-card snowy">
+    <button type="button" class="modal-close" id="mClose" aria-label="Закрыть">✕</button>
+    <div class="modal-ph" id="mPh"></div>
+    <div class="modal-body">
+      <h2 id="mTitle"></h2>
+      <p id="mComment"></p>
+      <p id="mLink"></p>
+    </div>
+  </div>
+</div>
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script src="snow.js"></script>
+<script src="auth.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

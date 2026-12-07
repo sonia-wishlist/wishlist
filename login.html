@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мой виш-лист ✨</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="login-page">
+  <form class="glass login-card snowy" id="f" autocomplete="off">
+    <h1>✨ Мой виш-лист</h1>
+    <p id="sub">Вход только для Сони</p>
+    <label for="l">Логин</label>
+    <input id="l" required autofocus placeholder="sonia">
+    <label for="p">Пароль</label>
+    <input id="p" type="password" required>
+    <button class="btn block" id="go">Войти</button>
+    <div class="err" id="err"></div>
+  </form>
+</div>
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script src="snow.js"></script>
+<script src="auth.js"></script>
+<script>
+  (async () => { if (await Auth.user()) location.replace('index.html'); })();
+  const $ = id => document.getElementById(id);
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('err').textContent = '';
+    if (!(await Auth.login($('l').value, $('p').value))) {
+      return $('err').textContent = 'Неверный логин или пароль';
+    }
+    location.replace('index.html');
+  });
+</script>
+</body>
+</html>

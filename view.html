@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Хотелки Сони ✨</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>✨ Хотелки Сони</h1>
+      <small>Здесь собраны все желания Сони — выбирай подарок и радуй ✨</small>
+    </div>
+  </header>
+
+  <section id="list">
+    <div class="grid" id="grid"></div>
+    <div class="empty hidden" id="empty">Соня пока не добавила желания ✨</div>
+  </section>
+</div>
+<div class="modal hidden" id="modal">
+  <div class="glass modal-card snowy">
+    <button type="button" class="modal-close" id="mClose" aria-label="Закрыть">✕</button>
+    <div class="modal-ph" id="mPh"></div>
+    <div class="modal-body">
+      <h2 id="mTitle"></h2>
+      <p id="mComment"></p>
+      <p id="mLink"></p>
+    </div>
+  </div>
+</div>
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script src="snow.js"></script>
+<script src="db.js"></script>
+<script>
+(async function () {
+  const modal = document.getElementById('modal');
+  function openModal(g) {
+    const ph = document.getElementById('mPh'); ph.innerHTML = '';
+    if (g.image_url) { const im = document.createElement('img'); im.src = g.image_url; ph.appendChild(im); }
+    else ph.textContent = '🎁';
+    document.getElementById('mTitle').textContent = g.title;
+    const mc = document.getElementById('mComment');
+    mc.textContent = g.comment || ''; mc.classList.toggle('hidden', !g.comment);
+    const ml = document.getElementById('mLink'); ml.innerHTML = '';
+    if (g.link) {
+      const a = document.createElement('a'); a.href = g.link; a.target = '_blank';
+      a.rel = 'noopener noreferrer'; a.textContent = '🔗 Открыть ссылку'; ml.appendChild(a);
+    }
+    modal.classList.remove('hidden');
+    if (window.applySnowCaps) applySnowCaps();
+  }
+  document.getElementById('mClose').onclick = () => modal.classList.add('hidden');
+  modal.onclick = e => { if (e.target === modal) modal.classList.add('hidden'); };
+
+  const gifts = await DB.all();
+  const grid = document.getElementById('grid');
+  document.getElementById('empty').classList.toggle('hidden', gifts.length > 0);
+  for (const g of gifts) {
+    const card = document.createElement('div');
+    card.className = 'glass card snowy' + (g.done ? ' done' : '');
+    card.dataset.snowSeed = (g.id || 1) * 7919 + 131;
+    const ph = document.createElement('div'); ph.className = 'ph';
+    if (g.image_url) { const im = document.createElement('img'); im.src = g.image_url; ph.appendChild(im); }
+    else ph.textContent = '🎁';
+    ph.onclick = () => openModal(g);
+    const body = document.createElement('div'); body.className = 'body';
+    const h = document.createElement('h2'); h.textContent = g.title; h.onclick = () => openModal(g); body.appendChild(h);
+    if (g.comment) { const p = document.createElement('p'); p.textContent = g.comment; body.appendChild(p); }
+    if (g.link) {
+      const p = document.createElement('p'), a = document.createElement('a');
+      a.href = g.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = '🔗 Открыть ссылку';
+      p.appendChild(a); body.appendChild(p);
+    }
+    if (g.done) {
+      const b = document.createElement('span'); b.className = 'done-badge'; b.textContent = '✨ Уже получено';
+      body.appendChild(b);
+    }
+    card.append(ph, body);
+    grid.appendChild(card);
+  }
+  if (window.applySnowCaps) applySnowCaps();
+})();
+</script>
+</body>
+</html>
