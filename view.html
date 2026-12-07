@@ -12,7 +12,7 @@
   <header class="top">
     <div>
       <h1>✨ Хотелки Сони</h1>
-      <small>Здесь собраны все желания Сони — выбирай подарок и радуй ✨</small>
+      <small>Здесь собраны все желания Сони — можно анонимно забронировать подарок, чтобы не подарить одинаковое ✨</small>
     </div>
   </header>
 
@@ -29,6 +29,7 @@
       <h2 id="mTitle"></h2>
       <p id="mComment"></p>
       <p id="mLink"></p>
+      <div id="mReserve" style="margin-top:14px"></div>
     </div>
   </div>
 </div>
@@ -38,7 +39,43 @@
 <script src="db.js"></script>
 <script>
 (async function () {
+  const RES_KEY = 'sonia_wishlist_my_reserves';
+  const getMine = () => {
+    try { return JSON.parse(localStorage.getItem(RES_KEY) || '[]'); } catch { return []; }
+  };
+  const setMine = (id, add) => {
+    const arr = new Set(getMine());
+    if (add) arr.add(id); else arr.delete(id);
+    localStorage.setItem(RES_KEY, JSON.stringify([...arr]));
+  };
+
   const modal = document.getElementById('modal');
+  function fillModalReserve(g) {
+    const box = document.getElementById('mReserve');
+    box.innerHTML = '';
+    if (g.done) {
+      const b = document.createElement('span'); b.className = 'done-badge'; b.textContent = '✨ Уже получено';
+      box.appendChild(b); return;
+    }
+    const mine = getMine().includes(g.id);
+    if (!g.reserved) {
+      const btn = document.createElement('button'); btn.className = 'btn block';
+      btn.textContent = '🎁 Забронировать (подарю я)';
+      btn.onclick = async () => { await toggle(g, true); fillModalReserve(g); };
+      box.appendChild(btn);
+    } else {
+      const b = document.createElement('span'); b.className = 'reserve-badge';
+      b.textContent = mine ? '🎁 Вы забронировали этот подарок' : '🎁 Кто-то уже дарит';
+      box.appendChild(b);
+      if (mine) {
+        const btn = document.createElement('button'); btn.className = 'btn ghost block';
+        btn.style.marginTop = '10px'; btn.textContent = '↩ Снять бронь';
+        btn.onclick = async () => { await toggle(g, false); fillModalReserve(g); };
+        box.appendChild(btn);
+      }
+    }
+  }
+
   function openModal(g) {
     const ph = document.getElementById('mPh'); ph.innerHTML = '';
     if (g.image_url) { const im = document.createElement('img'); im.src = g.image_url; ph.appendChild(im); }
@@ -51,39 +88,74 @@
       const a = document.createElement('a'); a.href = g.link; a.target = '_blank';
       a.rel = 'noopener noreferrer'; a.textContent = '🔗 Открыть ссылку'; ml.appendChild(a);
     }
+    fillModalReserve(g);
     modal.classList.remove('hidden');
     if (window.applySnowCaps) applySnowCaps();
   }
   document.getElementById('mClose').onclick = () => modal.classList.add('hidden');
   modal.onclick = e => { if (e.target === modal) modal.classList.add('hidden'); };
 
-  const gifts = await DB.all();
-  const grid = document.getElementById('grid');
-  document.getElementById('empty').classList.toggle('hidden', gifts.length > 0);
-  for (const g of gifts) {
-    const card = document.createElement('div');
-    card.className = 'glass card snowy' + (g.done ? ' done' : '');
-    card.dataset.snowSeed = (g.id || 1) * 7919 + 131;
-    const ph = document.createElement('div'); ph.className = 'ph';
-    if (g.image_url) { const im = document.createElement('img'); im.src = g.image_url; ph.appendChild(im); }
-    else ph.textContent = '🎁';
-    ph.onclick = () => openModal(g);
-    const body = document.createElement('div'); body.className = 'body';
-    const h = document.createElement('h2'); h.textContent = g.title; h.onclick = () => openModal(g); body.appendChild(h);
-    if (g.comment) { const p = document.createElement('p'); p.textContent = g.comment; body.appendChild(p); }
-    if (g.link) {
-      const p = document.createElement('p'), a = document.createElement('a');
-      a.href = g.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = '🔗 Открыть ссылку';
-      p.appendChild(a); body.appendChild(p);
-    }
-    if (g.done) {
-      const b = document.createElement('span'); b.className = 'done-badge'; b.textContent = '✨ Уже получено';
-      body.appendChild(b);
-    }
-    card.append(ph, body);
-    grid.appendChild(card);
+  async function toggle(g, reserve) {
+    await DB.reserve(g.id, reserve);
+    g.reserved = reserve;
+    setMine(g.id, reserve);
+    await render();
   }
-  if (window.applySnowCaps) applySnowCaps();
+
+  async function render() {
+    const gifts = await DB.all();
+    const mineList = getMine();
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    document.getElementById('empty').classList.toggle('hidden', gifts.length > 0);
+    for (const g of gifts) {
+      const card = document.createElement('div');
+      card.className = 'glass card snowy' + (g.done ? ' done' : g.reserved ? ' reserved' : '');
+      card.dataset.snowSeed = (g.id || 1) * 7919 + 131;
+      const ph = document.createElement('div'); ph.className = 'ph';
+      if (g.image_url) { const im = document.createElement('img'); im.src = g.image_url; ph.appendChild(im); }
+      else ph.textContent = '🎁';
+      ph.onclick = () => openModal(g);
+
+      const body = document.createElement('div'); body.className = 'body';
+      const h = document.createElement('h2'); h.textContent = g.title; h.onclick = () => openModal(g); body.appendChild(h);
+      if (g.comment) { const p = document.createElement('p'); p.textContent = g.comment; body.appendChild(p); }
+      if (g.link) {
+        const p = document.createElement('p'), a = document.createElement('a');
+        a.href = g.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = '🔗 Открыть ссылку';
+        p.appendChild(a); body.appendChild(p);
+      }
+
+      const row = document.createElement('div'); row.className = 'row';
+      if (g.done) {
+        const b = document.createElement('span'); b.className = 'done-badge'; b.textContent = '✨ Уже получено';
+        row.appendChild(b);
+      } else if (!g.reserved) {
+        const btn = document.createElement('button'); btn.className = 'btn ghost';
+        btn.style.width = '100%'; btn.textContent = '🎁 Забронировать';
+        btn.onclick = () => toggle(g, true);
+        row.appendChild(btn);
+      } else {
+        const isMine = mineList.includes(g.id);
+        const b = document.createElement('span'); b.className = 'reserve-badge';
+        b.style.width = '100%';
+        b.textContent = isMine ? '🎁 Вы дарите' : '🎁 Уже дарят';
+        row.appendChild(b);
+        if (isMine) {
+          const btn = document.createElement('button'); btn.className = 'btn ghost';
+          btn.style.width = '100%'; btn.textContent = '↩ Снять бронь';
+          btn.onclick = () => toggle(g, false);
+          row.appendChild(btn);
+        }
+      }
+      body.appendChild(row);
+      card.append(ph, body);
+      grid.appendChild(card);
+    }
+    if (window.applySnowCaps) applySnowCaps();
+  }
+
+  render();
 })();
 </script>
 </body>

@@ -48,5 +48,12 @@ const DB = (function () {
       const { error } = await window.sb.from('gifts').delete().eq('id', id);
       if (error) throw error;
     },
+    async reserve(id, isReserved) {
+      const { error } = await window.sb.rpc('set_gift_reserved', {
+        gift_id: id,
+        is_reserved: !!isReserved,
+      });
+      if (error) throw error;
+    },
   };
 })();
